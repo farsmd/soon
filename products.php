@@ -115,8 +115,9 @@ if ($productId > 0) {
     }
     $seoKeywords = trim((string) ($product['seo_keywords'] ?? ''));
     // JSON-LD محصول
-    $baseUrl = rtrim((string) ($settings['site_url'] ?? ''), '/');
+    $canonBase = site_base_url($settings);
     $prodImage = (string) ($product['image'] ?? '');
+    $prodImageUrl = $prodImage !== '' ? $canonBase . '/' . uploaded_image_url($prodImage) : '';
     $productJsonLd = [
         '@context' => 'https://schema.org',
         '@type' => 'Product',
@@ -125,15 +126,16 @@ if ($productId > 0) {
         'sku' => (string) ($product['sku'] ?? ''),
         'brand' => ['@type' => 'Brand', 'name' => $siteTitle],
     ];
-    if ($prodImage !== '') {
-        $productJsonLd['image'] = $prodImage;
+    if ($prodImageUrl !== '') {
+        $productJsonLd['image'] = $prodImageUrl;
     }
     $retailPrice = product_base_price_per_meter($product, false);
     if ($retailPrice > 0) {
         $productJsonLd['offers'] = [
             '@type' => 'Offer',
             'priceCurrency' => 'IRR',
-            'price' => (string) $retailPrice,
+            // قیمت‌ها در سیستم تومان ذخیره می‌شوند؛ اسکیما با ارز IRR باید به ریال باشد (×۱۰)
+            'price' => (string) (int) round($retailPrice * 10),
             'availability' => 'https://schema.org/InStock',
         ];
     }
@@ -141,7 +143,7 @@ if ($productId > 0) {
     $seoData = [
         'type' => 'product',
         'keywords' => $seoKeywords,
-        'image' => $prodImage,
+        'image' => $prodImage !== '' ? uploaded_image_url($prodImage) : '',
         'jsonld' => $productJsonLd,
         'url' => $canonBase !== '' ? $canonBase . '/products?id=' . $productId : '',
         'breadcrumbs' => [
