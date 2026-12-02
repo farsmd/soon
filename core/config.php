@@ -8,7 +8,7 @@
 
 declare(strict_types=1);
 
-define('APP_VERSION', '10.39');
+define('APP_VERSION', '10.40');
 // روت برنامه (یک سطح بالاتر از core/)
 define('APP_ROOT', dirname(__DIR__));
 define('DB_FILE', APP_ROOT . '/database.sqlite');
@@ -4350,6 +4350,25 @@ function session_lifetime_seconds(): int
 require_once __DIR__ . '/session_handler.php';
 require_once __DIR__ . '/modules.php';
 require_once __DIR__ . '/templates.php';
+
+// هدرهای امنیتی پاسخ (نسخهٔ ۱۰٫۴۰): روی همهٔ صفحاتی که config را لود می‌کنند ارسال می‌شود.
+// CSP آگاهانه محافظه‌کارانه است: اسکریپت و استایل این‌لاین (پنل، ادیتور، فرم سفارش) مجاز می‌ماند
+// تا هیچ بخشی نشکند؛ سخت‌گیری اصلی روی فریم‌گیری، اکشن فرم، base و آبجکت است.
+function cms_security_headers(): void
+{
+    if (PHP_SAPI === 'cli' || headers_sent()) {
+        return;
+    }
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: same-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
+    header("Content-Security-Policy: default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; media-src 'self' https:; frame-src 'self' https:; font-src 'self' data:; connect-src 'self'; object-src 'none'; frame-ancestors 'self'; base-uri 'self'; form-action 'self'");
+    if (cms_is_https()) {
+        header('Strict-Transport-Security: max-age=31536000');
+    }
+}
+cms_security_headers();
 
 /** آی‌پی واقعی بازدیدکننده (با احترام به هدر پراکسی هاست‌های اشتراکی). */
 function client_ip(): string
